@@ -74,6 +74,24 @@ export function formatDate(iso, language = 'en') {
   }
 }
 
+export function formatRelative(iso, language = 'en') {
+  if (!iso) return '';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  const diffSec = Math.round((Date.now() - date.getTime()) / 1000);
+  const rtf = typeof Intl !== 'undefined' && Intl.RelativeTimeFormat
+    ? new Intl.RelativeTimeFormat(language || 'en', { numeric: 'auto' })
+    : null;
+  const units = [['year', 31536000], ['month', 2592000], ['week', 604800], ['day', 86400], ['hour', 3600], ['minute', 60]];
+  for (const [unit, sec] of units) {
+    if (Math.abs(diffSec) >= sec) {
+      const value = Math.round(diffSec / sec);
+      return rtf ? rtf.format(-value, unit) : formatDate(iso, language);
+    }
+  }
+  return rtf ? rtf.format(0, 'minute') : formatDate(iso, language);
+}
+
 export function formatDateTime(iso, language = 'en') {
   if (!iso) return '';
   const date = new Date(iso);
