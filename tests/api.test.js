@@ -104,9 +104,11 @@ test('public marketplace endpoints return real structure', async () => {
 
   const home = await api('/api/home');
   assert.equal(home.status, 200);
-  for (const key of ['recent', 'trending', 'recommended', 'popularCategories', 'nearYou', 'featuredSellers', 'popularShops']) {
+  for (const key of ['recent', 'trending', 'recommended', 'popularCategories', 'featuredSellers', 'popularShops']) {
     assert.ok(Array.isArray(home.data[key]), `${key} should be an array`);
   }
+  assert.equal(typeof home.data.nearYou, 'object');
+  assert.ok(Array.isArray(home.data.nearYou.items));
 
   const listings = await api('/api/listings?minPrice=0&sort=newest');
   assert.equal(listings.status, 200);
@@ -327,7 +329,7 @@ test('private messaging enforces participant access and unread summaries', async
   const reply = await api(`/api/conversations/${conversationId}/messages`, {
     method: 'POST',
     cookie: sellerLogin.cookie,
-    body: { message: 'Yes it is, happy to ship it.' }
+    body: { body: 'Yes it is, happy to ship it.' }
   });
   assert.equal(reply.status, 201, JSON.stringify(reply.data));
 
@@ -364,9 +366,10 @@ test('checkout refuses unconfigured payments and wallet never invents balances',
 
   const orders = await api('/api/orders', { cookie: buyerLogin.cookie });
   assert.equal(orders.status, 200);
-  assert.ok(Array.isArray(orders.data.orders || orders.data.items || orders.data));
-  const orderList = orders.data.orders || orders.data.items || orders.data;
-  assert.equal(orderList.length, 0);
+  assert.ok(Array.isArray(orders.data.purchases));
+  assert.ok(Array.isArray(orders.data.sales));
+  assert.equal(orders.data.purchases.length, 0);
+  assert.equal(orders.data.sales.length, 0);
 
   const wallet = await api('/api/wallet', { cookie: sellerLogin.cookie });
   assert.equal(wallet.status, 200);
