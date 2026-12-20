@@ -95,8 +95,18 @@ export function RegisterPage() {
       });
       if (data.user) setUser(data.user);
       notify(t('auth_registerTitle'));
-      if (data.verifyToken) setDevToken(data.verifyToken);
-      navigate('/verify', { replace: true });
+      const verifyUrl = data.verification && data.verification.url;
+      if (verifyUrl) {
+        try {
+          const token = new URL(verifyUrl, window.location.origin).searchParams.get('token');
+          if (token) setDevToken(token);
+        } catch (err) { /* ignore malformed link */ }
+      }
+      const token = (() => {
+        if (!verifyUrl) return '';
+        try { return new URL(verifyUrl, window.location.origin).searchParams.get('token') || ''; } catch (err) { return ''; }
+      })();
+      navigate(token ? `/verify?token=${encodeURIComponent(token)}` : '/verify', { replace: true });
     } catch (err) {
       setError(err.message || t('general_error_generic'));
     } finally { setBusy(false); }
@@ -177,8 +187,13 @@ export function VerifyPage() {
     try {
       const data = await api('/auth/resend-verification', { method: 'POST' });
       notify(t('auth_verifySent'));
-      if (data.verifyToken) setDevLink(`/verify?token=${encodeURIComponent(data.verifyToken)}`);
-      if (data.verifyUrl) setDevLink(data.verifyUrl);
+      const verifyUrl = data.verification && data.verification.url;
+      if (verifyUrl) {
+        try {
+          const token = new URL(verifyUrl, window.location.origin).searchParams.get('token');
+          setDevLink(token ? `/verify?token=${encodeURIComponent(token)}` : verifyUrl);
+        } catch (err) { setDevLink(verifyUrl); }
+      }
     } catch (err) { setMessage(err.message || t('general_error_generic')); } finally { setBusy(false); }
   }
 
