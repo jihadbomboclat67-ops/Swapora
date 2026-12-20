@@ -821,9 +821,12 @@ function markListingSoldAndCredit(orderId, paymentIntentId) {
       "UPDATE offers SET status = 'rejected', updated_at = ? WHERE listing_id = ? AND status IN ('pending', 'countered') AND id <> COALESCE(?, -1)",
       [now, order.listing_id, order.offer_id]
     );
+    const soldListing = order.listing_id ? get('SELECT title FROM listings WHERE id = ?', [order.listing_id]) : null;
+    const saleTitle = (soldListing && soldListing.title) || 'item';
+    const description = `Sale of "${saleTitle}" (platform fee ${PLATFORM_FEE_PERCENT}%)`;
     insert(
       'INSERT INTO wallet_entries (user_id, order_id, type, amount_cents, description, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-      [order.seller_id, order.id, 'sale', net, `Sale of "${order.listing_id ? (get('SELECT title FROM listings WHERE id = ?', [order.listing_id]) || {}).title || 'item'}" (platform fee ${PLATFORM_FEE_PERCENT}%)`, now]
+      [order.seller_id, order.id, 'sale', net, description, now]
     );
     notify(order.buyer_id, 'order_paid', 'Payment confirmed', `Your payment for order #${order.id} is confirmed.`, `/orders`);
     notify(order.seller_id, 'sale_completed', 'You made a sale', `Order #${order.id} was paid. Your wallet has been credited.`, `/wallet`);
