@@ -80,7 +80,7 @@ export function RegisterPage() {
   const [error, setError] = useState('');
   const [devToken, setDevToken] = useState('');
 
-  useEffect(() => { if (user) navigate('/verify', { replace: true }); }, [user]);
+  useEffect(() => { if (user && user.emailVerified) navigate('/', { replace: true }); }, [user, navigate]);
 
   async function submit(e) {
     e.preventDefault();
